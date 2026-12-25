@@ -1,0 +1,42 @@
+{
+    "layer": "top",
+    "position": "left",
+    "width": 40,
+    "spacing": 4,
+    "modules-left": ["sway/workspaces", "sway/mode"],
+    "modules-center": ["clock"],
+    "modules-right": ["pulseaudio", "network", "battery", "tray"],
+
+    "sway/workspaces": {
+        "format": "{icon}",
+        "format-icons": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4"
+        }
+    },
+    "clock": {
+        "format": "{:%H\n%M}",
+        "tooltip-format": "{:%Y-%m-%d}"
+    },
+    "pulseaudio": {
+        "format": "{icon}",
+        "format-icons": {
+            "default": ["VOL"]
+        },
+        "on-click": "pavucontrol"
+    },
+    "network": {
+        "format-wifi": "NET",
+        "format-ethernet": "ETH",
+        "format-disconnected": "--"
+    },
+    "battery": {
+        "format": "{capacity}%"
+    },
+    "tray": {
+        "icon-size": 18,
+        "spacing": 6
+    }
+}
