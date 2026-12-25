@@ -24,8 +24,17 @@ jobs:
         run: |
           docker run --rm --privileged \
             -v "$RUNNER_TEMP/AcrylOS:/build" \
-            archlinux:latest bash -lc \
-            'pacman -Syu --noconfirm archiso && cd /build/myiso-build && ./build.sh'
+            alpine:edge sh -ec \
+            'sed -i "s#https://cdn.alpinelinux.org/edge/#https://dl-cdn.alpinelinux.org/alpine/edge/#" /etc/apk/repositories &&
+             apk add --no-cache alpine-sdk alpine-conf grub-efi mtools squashfs-tools syslinux xorriso &&
+             abuild-keygen -a -n &&
+             PACKAGER_PRIVKEY=$(find /root/.config/abuild -type f -name "*.rsa" ! -name "*.pub" | head -n 1) &&
+             PACKAGER_PUBKEY="$PACKAGER_PRIVKEY.pub" &&
+             cp "$PACKAGER_PUBKEY" /etc/apk/keys/ &&
+             export PACKAGER_PRIVKEY PACKAGER_PUBKEY &&
+             git clone --depth 1 https://github.com/alpinelinux/aports.git /tmp/aports &&
+             cd /build/myiso-build &&
+             ./build.sh /tmp/aports'
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4

@@ -1,87 +1,38 @@
-# AcrylOS Minimal Sway ISO — build instructions
+# AcrylOS Alpine live ISO
 
-This is a complete `archiso` project for a minimal Arch Linux live/installable
-ISO: Wayland + sway only, with a left-side vertical `waybar` status bar.
-No GNOME, no KDE, no display manager — it autologins to a TTY and execs sway
-directly.
+AcrylOS currently builds a minimal Alpine Linux live ISO for x86_64. It starts
+directly into Sway on Wayland with only a solid-color wallpaper—no panel,
+launcher, terminal, or other desktop applications.
 
-## You need an Arch Linux machine (or container) to build this
+## Build
 
-`mkarchiso` only runs on Arch. If you're not on Arch, easiest path is Docker:
+Build on Alpine Linux (edge) as root, with Docker, or in the GitHub Actions
+workflow. Install the image-builder dependencies and create a local signing
+key for Alpine's signed kernel module loop:
 
-```bash
-docker run --rm -it --privileged \
-    -v "$(pwd):/build" \
-    archlinux:latest bash
-# inside the container:
-pacman -Syu --noconfirm archiso
-cd /build
-./build.sh
-```
-
-If you ARE on Arch already:
-
-```bash
-sudo pacman -S archiso
+```sh
+apk add --no-cache alpine-sdk alpine-conf grub-efi mtools squashfs-tools syslinux xorriso
+abuild-keygen -a -n
+PACKAGER_PRIVKEY=$(find "$HOME/.config/abuild" -type f -name '*.rsa' ! -name '*.pub' | head -n 1)
+PACKAGER_PUBKEY="$PACKAGER_PRIVKEY.pub"
+cp "$PACKAGER_PUBKEY" /etc/apk/keys/
+export PACKAGER_PRIVKEY PACKAGER_PUBKEY
+git clone --depth 1 https://github.com/alpinelinux/aports.git
 cd myiso-build
-sudo ./build.sh
+./build.sh ../aports
 ```
 
-## What happens
+The resulting ISO is written to `out/`. The build uses Alpine's `mkimage.sh`
+and its standard live ISO profile, adding only Sway, `swaybg`, Wayland, and
+`seatd` for the wallpaper-only desktop.
 
-`build.sh`:
-1. Copies Arch's official `releng` baseline profile (handles UEFI/BIOS boot,
-   GRUB, squashfs, etc. — don't reinvent this part).
-2. Drops in `packages.x86_64` — only base system + sway + waybar +
-   pipewire + seatd + NetworkManager. No Xorg, no DE.
-3. Overlays `skel/airootfs/` on top — this bakes in:
-   - `/etc/sway/config` — sway launches waybar, with its bar disabled
-     (waybar replaces it)
-   - `/etc/xdg/waybar/config` + `style.css` — vertical bar, `position: left`
-   - `/root/.bash_profile` — execs `sway` automatically on tty1 login
-   - autologin on tty1 (root, no password prompt) via systemd override
-   - `seatd` + `NetworkManager` enabled at boot
-4. Runs `mkarchiso` to produce the final `.iso` in `out/`.
+## Boot behavior
 
-## Output
+The live system autologins on tty1 and starts Sway. The background is a solid
+dark color configured in `skel/airootfs/etc/sway/config`; `Mod+Shift+E` exits
+the compositor. Other virtual terminals remain available for a shell login.
 
-```
-myiso-build/out/archlinux-*.iso
-```
-
-Write it to a USB stick to test on real hardware:
-```bash
-sudo dd if=out/archlinux-*.iso of=/dev/sdX bs=4M status=progress oflag=sync
-```
-
-Or boot it directly in a VM (QEMU example):
-```bash
-qemu-system-x86_64 -enable-kvm -m 2048 -cdrom out/archlinux-*.iso
-```
-
-## After boot
-
-It autologins as root on tty1 and sway starts immediately — no desktop
-environment screen, no login manager. You'll see the waybar on the left
-and the waybar on the left.
-
-Keybindings (`Mod` = Super/Windows key):
-- `Mod+Return` — terminal (`foot`)
-- `Mod+d` — app launcher (`wofi`)
-- `Mod+Shift+q` — close focused window
-- `Mod+Shift+e` — exit sway (with confirm)
-- `Mod+1..4` — switch workspace
-
-## Customizing
-
-- **Bar width/icons**: edit `skel/airootfs/etc/xdg/waybar/config` and `style.css`.
-- **More packages**: add names (one per line) to `packages.x86_64`.
-- **Non-root user instead of root autologin**: add a `useradd` step and a
-  `/etc/systemd/system/getty@tty1.service.d/autologin.conf` pointed at that
-  user instead — ask me and I'll adjust the files.
-
-## Rebuilding after edits
-
-Just rerun `./build.sh` — it wipes and regenerates the `profile/` dir each
-time from `releng` + your overlay, so edits to files in `skel/` or
-`packages.x86_64` always take effect.
+Change the background by editing the Sway output background setting. Add
+desktop applications only when needed by updating the package list in
+`mkimg.acrylos.sh` and the live system's `/etc/apk/world` list in
+`genapkovl-acrylos.sh`.

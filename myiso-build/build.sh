@@ -1,39 +1,32 @@
-#!/usr/bin/env bash
-# Run this ON AN ARCH LINUX MACHINE (or Arch container) with root.
-# It assembles the archiso profile and builds the final .iso.
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-if ! command -v mkarchiso >/dev/null; then
-    echo "mkarchiso not found. Install it first: pacman -S archiso"
+WORKDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+APORTS_DIR=${1:-"$WORKDIR/aports"}
+SCRIPTS_DIR="$APORTS_DIR/scripts"
+
+if [ ! -x "$SCRIPTS_DIR/mkimage.sh" ]; then
+    echo "Alpine aports not found. Pass its checkout path as the first argument." >&2
     exit 1
 fi
 
-WORKDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROFILE_DIR="$WORKDIR/profile"
-OUT_DIR="$WORKDIR/out"
+if apk --version | grep -q '^apk-tools 3\.'; then
+    sed -i 's/ --no-chown//' "$SCRIPTS_DIR/mkimage.sh"
+fi
 
-rm -rf "$PROFILE_DIR"
-# Start from the standard 'releng' baseline profile (has working bootloader configs)
-cp -r /usr/share/archiso/configs/releng "$PROFILE_DIR"
+cp "$WORKDIR/mkimg.acrylos.sh" "$SCRIPTS_DIR/mkimg.acrylos.sh"
+cp "$WORKDIR/genapkovl-acrylos.sh" "$SCRIPTS_DIR/genapkovl-acrylos.sh"
+cp "$WORKDIR/skel/airootfs/etc/sway/config" "$SCRIPTS_DIR/acrylos-sway.conf"
+chmod +x "$WORKDIR/genapkovl-acrylos.sh" "$SCRIPTS_DIR/genapkovl-acrylos.sh"
 
-# Replace package list with our minimal, DE-less, sway+waybar list
-cp "$WORKDIR/packages.x86_64" "$PROFILE_DIR/packages.x86_64"
+mkdir -p "$WORKDIR/out" "$WORKDIR/work"
+"$SCRIPTS_DIR/mkimage.sh" \
+    --arch x86_64 \
+    --profile acrylos \
+    --tag edge \
+    --repository https://dl-cdn.alpinelinux.org/alpine/edge/main \
+    --repository https://dl-cdn.alpinelinux.org/alpine/edge/community \
+    --outdir "$WORKDIR/out" \
+    --workdir "$WORKDIR/work"
 
-# Overlay our custom configs (sway, waybar, autologin) into the live filesystem
-cp -rT "$WORKDIR/skel/airootfs" "$PROFILE_DIR/airootfs"
-
-# Fix permissions bash_profile needs to be executable-readable, not world writable
-chmod 644 "$PROFILE_DIR/airootfs/root/.bash_profile"
-
-# Enable networking and the seat ownership daemon in the live system.
-mkdir -p "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants"
-ln -sfn /usr/lib/systemd/system/NetworkManager.service \
-    "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
-ln -sfn /usr/lib/systemd/system/seatd.service \
-    "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/seatd.service"
-
-mkdir -p "$OUT_DIR"
-mkarchiso -v -o "$OUT_DIR" "$PROFILE_DIR"
-
-echo
-echo "Done. ISO is in: $OUT_DIR"
+echo "Done. ISO is in: $WORKDIR/out"
