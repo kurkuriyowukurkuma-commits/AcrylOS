@@ -17,9 +17,6 @@ foot
 wofi
 waybar
 
-# Dock (macOS-style, layer-shell based)
-nwg-dock-hyprland
-
 # Audio
 pipewire
 pipewire-pulse

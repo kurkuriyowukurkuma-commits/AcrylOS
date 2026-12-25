@@ -6,14 +6,12 @@ set $menu wofi --show drun
 
 font pango:DejaVu Sans 10
 
-# Reserve left edge for waybar, bottom-right for dock
-# (layer-shell apps reserve their own space automatically)
+# Reserve left edge for waybar
 
 output * bg #1e1e2e solid_color
 
-# Launch bar + dock
+# Launch bar
 exec waybar
-exec nwg-dock-hyprland -i 48 -w 6 -mb 10 -mr 10
 
 # No swaybar block — waybar fully replaces it
 bar {

@@ -1,9 +1,9 @@
-# Minimal Sway ISO (no DE) — build instructions
+# AcrylOS Minimal Sway ISO — build instructions
 
 This is a complete `archiso` project for a minimal Arch Linux live/installable
-ISO: Wayland + sway only, a left-side vertical `waybar` status bar, and a
-macOS-style dock (`nwg-dock-hyprland`) anchored bottom-right. No GNOME, no
-KDE, no display manager — it autologins to a TTY and execs sway directly.
+ISO: Wayland + sway only, with a left-side vertical `waybar` status bar.
+No GNOME, no KDE, no display manager — it autologins to a TTY and execs sway
+directly.
 
 ## You need an Arch Linux machine (or container) to build this
 
@@ -33,12 +33,11 @@ sudo ./build.sh
 1. Copies Arch's official `releng` baseline profile (handles UEFI/BIOS boot,
    GRUB, squashfs, etc. — don't reinvent this part).
 2. Drops in `packages.x86_64` — only base system + sway + waybar +
-   nwg-dock-hyprland + pipewire + seatd + NetworkManager. No Xorg, no DE.
+   pipewire + seatd + NetworkManager. No Xorg, no DE.
 3. Overlays `skel/airootfs/` on top — this bakes in:
-   - `/etc/sway/config` — sway launches waybar + the dock, bar disabled
+   - `/etc/sway/config` — sway launches waybar, with its bar disabled
      (waybar replaces it)
    - `/etc/xdg/waybar/config` + `style.css` — vertical bar, `position: left`
-   - `/root/.config/nwg-dock-hyprland/dock.toml` — dock app pins
    - `/root/.bash_profile` — execs `sway` automatically on tty1 login
    - autologin on tty1 (root, no password prompt) via systemd override
    - `seatd` + `NetworkManager` enabled at boot
@@ -64,7 +63,7 @@ qemu-system-x86_64 -enable-kvm -m 2048 -cdrom out/archlinux-*.iso
 
 It autologins as root on tty1 and sway starts immediately — no desktop
 environment screen, no login manager. You'll see the waybar on the left
-and the dock bottom-right.
+and the waybar on the left.
 
 Keybindings (`Mod` = Super/Windows key):
 - `Mod+Return` — terminal (`foot`)
@@ -75,8 +74,6 @@ Keybindings (`Mod` = Super/Windows key):
 
 ## Customizing
 
-- **Dock pinned apps**: edit `skel/airootfs/root/.config/nwg-dock-hyprland/dock.toml`
-  before building — add more `[[favorites]]` blocks.
 - **Bar width/icons**: edit `skel/airootfs/etc/xdg/waybar/config` and `style.css`.
 - **More packages**: add names (one per line) to `packages.x86_64`.
 - **Non-root user instead of root autologin**: add a `useradd` step and a
