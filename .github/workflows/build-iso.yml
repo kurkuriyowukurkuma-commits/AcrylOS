@@ -10,16 +10,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
+      - name: Download source archive
+        run: |
+          mkdir -p "$RUNNER_TEMP/AcrylOS"
+          curl --fail --location \
+            "https://codeload.github.com/kurkuriyowukurkuma-commits/AcrylOS/tar.gz/refs/heads/main" \
+            -o "$RUNNER_TEMP/AcrylOS.tar.gz"
+          tar -xzf "$RUNNER_TEMP/AcrylOS.tar.gz" \
+            --strip-components=1 \
+            -C "$RUNNER_TEMP/AcrylOS"
 
       - name: Build ISO
         run: |
           docker run --rm --privileged \
-            -v "$GITHUB_WORKSPACE:/build" \
+            -v "$RUNNER_TEMP/AcrylOS:/build" \
             archlinux:latest bash -lc \
             'pacman -Syu --noconfirm archiso && cd /build/myiso-build && ./build.sh'
 
@@ -27,5 +31,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AcrylOS-ISO
-          path: myiso-build/out/*.iso
+          path: ${{ runner.temp }}/AcrylOS/myiso-build/out/*.iso
           if-no-files-found: error
